@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0817">
+<title>Для любимой муси</title>
+<meta name="claude:search" content="Анимированная открытка: объёмная 3D-роза собирается из пикселей на тёмном фоне, с надписью «Выздоравливай!!».">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0c0817}
+body{font-family:Georgia,"Times New Roman",serif;background:radial-gradient(ellipse at 50% 32%,#3a1e45,#1a1130 48%,#0c0817) fixed}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.caption{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);text-align:center;opacity:0;transition:opacity 2s;filter:drop-shadow(0 0 10px rgba(255,60,140,.65))}
+.caption.show{opacity:1}
+.caption div{background:linear-gradient(100deg,#ffc4dc,#ff6fa8 45%,#e8367f 70%,#ffabc9);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.25;padding:0 4px}
+.one{font-size:clamp(19px,5.4vw,28px);font-style:italic}
+body{touch-action:none;user-select:none;-webkit-user-select:none}
+.fx{position:fixed;z-index:3;pointer-events:none;transform:translate(-50%,-50%);color:#ff6fa8;font-size:30px;text-shadow:0 0 12px #ff3c8c;white-space:nowrap}
+#wish{left:50%;top:calc(env(safe-area-inset-top,0px) + 34px);font-size:clamp(18px,5.2vw,26px);color:#ffd2e4}
+.two{font-size:clamp(32px,9.6vw,50px)}
+</style>
+</head>
+<body><canvas id="c"></canvas>
+<div class="fx" id="wish" aria-live="polite"></div>
+<div class="caption" id="cap"><div class="one">для любимой муси</div><div class="two">Выздоравливай!!</div></div>
+<script>
+(()=>{
+const cv=document.getElementById('c'),cap=document.getElementById('cap');
+const gl=cv.getContext('webgl',{antialias:true,alpha:true});
+setTimeout(()=>cap.classList.add('show'),4600);
+if(!gl)return;
+const {sin,cos,pow,PI,max,min,sqrt,abs}=Math;
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,`
+attribute vec3 p,n,c,a;attribute float d;
+uniform mat3 M;uniform vec3 O;uniform vec2 V;uniform float S,T,Z,P;
+varying vec3 N,C;
+void main(){
+ vec3 q=M*p*S;
+ float k=1./(1.-q.z/(S*11.));
+ vec2 s=q.xy*k+O.xy;
+ if(Z>.5){
+  vec3 h=fract(sin(vec3(dot(p,vec3(12.9,78.2,37.7)),dot(p,vec3(93.9,17.3,54.1)),dot(p,vec3(41.3,29.1,83.7))))*4375.85);
+  float e=clamp((T-.2-h.z*1.2)/2.4,0.,1.);e=1.-pow(1.-e,3.);
+  s=mix(h.xy*V,s,e);
+ }
+ gl_PointSize=P;
+ gl_Position=vec4(s/V*2.-1.,-q.z/(S*10.),1.);
+ N=M*n;C=c;
+}`));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`
+precision highp float;varying vec3 N,C;uniform float G,T,Z;
+void main(){
+ if(Z>.5){gl_FragColor=vec4(C*1.35+vec3(.12,.03,.08),1.);return;}
+ float h=fract(sin(dot(floor(gl_FragCoord.xy/9.),vec2(12.9898,78.233)))*43758.5453);
+ if(h>(T-3.4)/1.8)discard;
+ vec3 n=normalize(N);if(n.z<0.)n=-n;
+ vec3 L=normalize(vec3(-.5,.65,.6));
+ float df=max(dot(n,L),0.);
+ float sp=pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),36.);
+ float rim=pow(1.-n.z,2.5);
+ vec3 col=C*(.38+.8*df)+vec3(1.,.72,.84)*sp*.42*G+C*rim*.55+vec3(.12,.02,.08)*rim;
+ gl_FragColor=vec4(col,1.);
+}`));
+gl.linkProgram(pr);gl.useProgram(pr);
+const U=n=>gl.getUniformLocation(pr,n);
+const attrs=['p','n','c','a','d'].map(n=>gl.getAttribLocation(pr,n));
+gl.enable(gl.DEPTH_TEST);
+
+let mesh;
+const newMesh=()=>({v:[],i:[]});
+// параметрическая поверхность f(u,v): u 0..1, v -1..1
+function surf(m,nu,nv,f,col,anchor,delay){
+ const base=m.v.length/13;
+ for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){
+  const u=i/nu,v=j/nv*2-1,p=f(u,v),e=.003;
+  const u0=max(0,u-e),u1=min(1,u+e),A=f(u1,v),B=f(u0,v),C=f(u,v+e),D=f(u,v-e);
+  const x=[0,1,2].map(k=>A[k]-B[k]),y=[0,1,2].map(k=>C[k]-D[k]);
+  let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+  const l=Math.hypot(...n)||1;n=n.map(q=>q/l);
+  m.v.push(...p,...n,...col(u,v),...anchor(u,v),delay(u));
+ }
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+  const a=base+i*(nv+1)+j,b=a+nv+1;
+  m.i.push(a,b,b+1,a,b+1,a+1);
+ }
+}
+const mix=(a,b,t)=>a+(b-a)*t;
+
+function head(){
+ const m=newMesh(),base=[0,-.38,0];
+ // плотная сердцевина и донышко, чтобы не было просветов
+ surf(m,12,24,(u,v)=>{const t=u*PI*.82,a=v*PI,r=.27*sin(t)*(1+.07*sin(a*3+u*9));
+  return [r*cos(a),-.38+.34*(1-cos(t)),r*sin(a)]},u=>[.3+.2*u,.005,.07],()=>base,()=>2.6);
+ const N=32;
+ for(let k=0;k<N;k++){
+  const t=k/(N-1),th=k*2.39996;
+  const R=.13+1.04*pow(t,1.15),H=.92-.5*t,w=mix(2.3,.73,pow(t,.6));
+  const curl=.02+.17*t*t,y0=-.38-.03*t;
+  const f=(u,v)=>{
+   const tip=max(0,(u-.62)/.38),wide=sqrt(1-.55*tip*tip);
+   const ang=th+v*w*wide;
+   const r=R*pow(sin(u*PI/2),.75)*(1+.035*v)+curl*pow(u,5)*(1-.3*v*v)+.012*t*sin(v*7+k)*u*u;
+   const y=y0+H*pow(u,mix(1.1,2,t))*(1-.2*v*v*u)-curl*.85*pow(u,7)+.025*t*sin(v*5+k*2)*pow(u,4);
+   return [r*cos(ang),y,r*sin(ang)];
+  };
+  const col=(u,v)=>{
+   const lit=pow(u,1.4),edge=pow(u,9)*.8+pow(abs(v),8)*u*.25;
+   return [mix(.36,.8+.14*t,lit)+edge*.2,mix(.005,.04+.08*t,lit)+edge*.28,mix(.09,.24+.11*t,lit)+edge*.26];
+  };
+  surf(m,14,14,f,col,(u)=>[0,-.38+u*.2,0],()=>2.4+t*1.9);
+ }
+ // чашелистики
+ for(let k=0;k<5;k++){
+  const th=k*PI*2/5+.3;
+  surf(m,10,4,(u,v)=>{const a=th+v*.36*(1-u)/(1+u),r=.06+.82*sin(u*PI*.62);
+   return [r*cos(a),-.45+.25*u*u-.28*pow(u,4)+.04*v*v,r*sin(a)]},
+   u=>[.07+.12*u,.28+.2*u,.12],()=>base,()=>1.9);
+ }
+ return m;
+}
+
+function plant(L){
+ const m=newMesh(),top=-.4;
+ const sx=y=>.13*sin((top-y)*1.5)*min(1,(top-y)*2);
+ const sz=y=>-.25*cos(min(1,(top-y))*PI/2)*.95;
+ const grow=y=>(y-(top-L))/L*1.5+.1;
+ // стебель
+ const ys=u=>top-L+u*L;
+ const nu=48,base=m.v.length;
+ surf(m,nu,12,(u,v)=>{const y=ys(u),a=v*PI,r=.052+.016*u*u+(u>.97?(u-.97)*2:0);
+  return [sx(y)+r*cos(a),y,sz(y)+r*sin(a)]},u=>[.1+.06*u,.34+.1*u,.14],
+  u=>[sx(ys(u)),ys(u),sz(ys(u))],u=>grow(ys(u)));
+ // два листа
+ [[.34,-1,.1],[.62,1,.45]].forEach(([at,dir,z],k)=>{
+  const y=top-L*at,o=[sx(y),y,sz(y)],len=min(1.3,.55+L*.24),d=grow(y)+.2;
+  surf(m,8,6,(u,v)=>{const s=u*.3*len;return [o[0]+dir*s+.022*v,y+s*.45,o[2]+z*s]},
+   ()=>[.13,.38,.15],()=>o,()=>d);
+  surf(m,36,16,(u,v)=>{
+   const s=len*(.25+u),half=len*.3*pow(sin(PI*pow(u,.75)),.9)*(1-.09*((u*14)%1));
+   const x=o[0]+dir*(s*.92), yy=y+s*.45-.3*u*u*len+v*half*.85;
+   return [x-dir*v*half*.25,yy,o[2]+z*s+abs(v)*half*.55-.14*sin(u*PI)+v*half*.3];
+  },(u,v)=>{const vein=max(0,1-abs(v)*14)+max(0,sin((u*9-abs(v)*3)*PI*2)-.9)*3*(1-abs(v));
+   const g=.3+.16*u+.05*v;return [.05+vein*.12,g+vein*.2,.13+vein*.06]},
+   ()=>o,u=>d+.2+u*.5);
+ });
+ return m;
+}
+
+function upload(m){
+ const vb=gl.createBuffer(),ib=gl.createBuffer();
+ gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(m.i),gl.STATIC_DRAW);
+ return {vb,ib,n:m.i.length,pts:m.v.length/13};
+}
+let W,H,R,cy,headMesh=upload(head()),stem;
+function resize(){
+ W=cv.clientWidth;H=cv.clientHeight;
+ const D=min(devicePixelRatio||1,2);cv.width=W*D;cv.height=H*D;gl.viewport(0,0,cv.width,cv.height);
+ R=min(W*.34,H*.19);
+ const top=max(64,H*.09);
+ cy=H-top-R*1.2;                       // центр бутона, от низа экрана
+ const bottom=H-cap.offsetTop+10;      // стебель заканчивается над надписью
+ if(stem){gl.deleteBuffer(stem.vb);gl.deleteBuffer(stem.ib)}
+ stem=upload(plant(max(1,(cy-bottom)/R-.4)));
+}
+// поворот вокруг вертикали, затем наклон к зрителю
+const rot=(a,t)=>{const c=cos(a),s=sin(a),C=cos(t),S=sin(t);return [c,s*S,-s*C, 0,C,S, s,-c*S,c*C]};
+function draw(o,M){
+ gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);
+ attrs.forEach((l,k)=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k<4?3:1,gl.FLOAT,false,52,k*12)});
+ gl.uniformMatrix3fv(U('M'),false,M);
+ gl.uniform1f(U('Z'),0);
+ gl.drawElements(gl.TRIANGLES,o.n,gl.UNSIGNED_SHORT,0);
+ if(T<5.3){gl.uniform1f(U('Z'),1);gl.drawArrays(gl.POINTS,0,o.pts);}
+}
+let t0=performance.now(),T=0,yaw=0,vel=0,px=null,moved=0,taps=0;
+const wish=document.getElementById('wish');
+const wishes=['Обнимаю крепко 🤗','Ты мой самый любимый человек','Скорее поправляйся 🍵','Целую в носик 😘','Собираю розу заново ✨'];
+setTimeout(()=>{if(!taps)wish.textContent='коснись или покрути розу'},6000);
+function love(x,y){
+ wish.textContent=wishes[taps%5];
+ wish.animate([{opacity:0},{opacity:1}],500);
+ if(taps%5===4)t0=performance.now();
+ taps++;
+ for(let i=0;i<9;i++){
+  const h=document.createElement('div');h.className='fx';h.textContent='♥';h.style.left=x+'px';h.style.top=y+'px';document.body.append(h);
+  const dx=(Math.random()-.5)*180,dy=-60-Math.random()*160;
+  h.animate([{opacity:1},{opacity:0,transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(${.5+Math.random()})`}],{duration:1100+Math.random()*600,easing:'ease-out',fill:'forwards'}).onfinish=()=>h.remove();
+ }
+}
+addEventListener('pointerdown',e=>{px=e.clientX;moved=0;vel=0});
+addEventListener('pointermove',e=>{if(px===null)return;const dx=e.clientX-px;px=e.clientX;moved+=abs(dx);vel=dx*.012;yaw+=vel});
+addEventListener('pointerup',e=>{if(px!==null&&moved<8)love(e.clientX,e.clientY);px=null});
+addEventListener('pointercancel',()=>px=null);
+function frame(now){
+ T=(now-t0)/1000;const a=sin(T*.45);
+ if(px===null){yaw+=vel;vel*=.95}
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform2f(U('V'),W,H);gl.uniform3f(U('O'),W/2,cy,0);gl.uniform1f(U('S'),R);gl.uniform1f(U('T'),T);gl.uniform1f(U('P'),max(2,R*.022)*cv.width/W);
+ gl.uniform1f(U('G'),.35);draw(stem,rot(a*.22+sin(yaw)*.1,0));
+ gl.uniform1f(U('G'),1);draw(headMesh,rot(a*.55+T*.04+yaw,.78));
+ requestAnimationFrame(frame);
+}
+addEventListener('resize',resize,{passive:true});
+resize();requestAnimationFrame(frame);
+})();
+</script></body></html>
